@@ -1,0 +1,364 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything not explicitly permitted
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable Hardened Global Helpers
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSport(sport) {
+      return sport is string && sport in ['football', 'cricket', 'basketball', 'motorsport', 'american_football', 'baseball', 'kabaddi', 'ice_hockey', 'tennis', 'esports'];
+    }
+
+    function isValidOpponentMode(mode) {
+      return mode is string && mode in ['rival', 'other', 'random'];
+    }
+
+    function isValidTeamId(teamId) {
+      return teamId is string && teamId.size() >= 2 && teamId.size() <= 48 && teamId.matches('^[a-z0-9_\\-]+$');
+    }
+
+    function isValidCountryCode(code) {
+      return code is string && code.size() >= 2 && code.size() <= 3 && code.matches('^[A-Z]{2,3}$');
+    }
+
+    function isValidCountryFilter(code) {
+      return code is string && code.size() >= 2 && code.size() <= 9 && code.matches('^(WORLDWIDE|[A-Z]{2,3})$');
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (synchronized verbatim with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'favoriteSportId',
+        'favoriteTeamId',
+        'countryCode',
+        'defaultOpponentMode',
+        'defaultCountryFilter',
+        'startWithVideo',
+        'startWithAudio',
+        'autoSkipOnDisconnect',
+        'bio',
+        'totalMatches',
+        'rivalsMet',
+        'totalMinutes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'favoriteSportId',
+        'favoriteTeamId',
+        'countryCode',
+        'defaultOpponentMode',
+        'defaultCountryFilter',
+        'startWithVideo',
+        'startWithAudio',
+        'autoSkipOnDisconnect',
+        'bio',
+        'totalMatches',
+        'rivalsMet',
+        'totalMinutes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 40
+      && isValidSport(data.favoriteSportId)
+      && isValidTeamId(data.favoriteTeamId)
+      && isValidCountryCode(data.countryCode)
+      && isValidOpponentMode(data.defaultOpponentMode)
+      && isValidCountryFilter(data.defaultCountryFilter)
+      && data.startWithVideo is bool
+      && data.startWithAudio is bool
+      && data.autoSkipOnDisconnect is bool
+      && data.bio is string && data.bio.size() <= 160
+      && data.totalMatches is int && data.totalMatches >= 0 && data.totalMatches <= 1000000
+      && data.rivalsMet is int && data.rivalsMet >= 0 && data.rivalsMet <= 1000000
+      && data.totalMinutes is int && data.totalMinutes >= 0 && data.totalMinutes <= 10000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'roomId',
+        'opponentName',
+        'opponentTeamId',
+        'opponentSportId',
+        'opponentCountry',
+        'myTeamId',
+        'mySportId',
+        'matchType',
+        'durationSeconds',
+        'messagesCount',
+        'outcome',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'roomId',
+        'opponentName',
+        'opponentTeamId',
+        'opponentSportId',
+        'opponentCountry',
+        'myTeamId',
+        'mySportId',
+        'matchType',
+        'durationSeconds',
+        'messagesCount',
+        'outcome',
+        'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.roomId is string && data.roomId.size() >= 4 && data.roomId.size() <= 64 && data.roomId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 40
+      && isValidTeamId(data.opponentTeamId)
+      && isValidSport(data.opponentSportId)
+      && isValidCountryCode(data.opponentCountry)
+      && isValidTeamId(data.myTeamId)
+      && isValidSport(data.mySportId)
+      && isValidOpponentMode(data.matchType)
+      && data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 86400
+      && data.messagesCount is int && data.messagesCount >= 0 && data.messagesCount <= 10000
+      && data.outcome is string && data.outcome in ['completed', 'skipped', 'reported']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidBlockedFan(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'blockedTargetId',
+        'blockedName',
+        'blockedTeamId',
+        'reason',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'blockedTargetId',
+        'blockedName',
+        'blockedTeamId',
+        'reason',
+        'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.blockedTargetId is string && data.blockedTargetId.size() >= 2 && data.blockedTargetId.size() <= 128 && data.blockedTargetId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.blockedName is string && data.blockedName.size() >= 1 && data.blockedName.size() <= 40
+      && isValidTeamId(data.blockedTeamId)
+      && data.reason is string && data.reason.size() >= 1 && data.reason.size() <= 120
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSafetyReport(data) {
+      return data.keys().hasAll([
+        'reporterId',
+        'reportedTargetId',
+        'reportedName',
+        'roomId',
+        'reason',
+        'details',
+        'status',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'reporterId',
+        'reportedTargetId',
+        'reportedName',
+        'roomId',
+        'reason',
+        'details',
+        'status',
+        'createdAt'
+      ])
+      && isValidId(data.reporterId)
+      && data.reporterId == request.auth.uid
+      && data.reportedTargetId is string && data.reportedTargetId.size() >= 2 && data.reportedTargetId.size() <= 128 && data.reportedTargetId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.reportedName is string && data.reportedName.size() >= 1 && data.reportedName.size() <= 40
+      && data.roomId is string && data.roomId.size() >= 4 && data.roomId.size() <= 64 && data.roomId.matches('^[a-zA-Z0-9_\\-]+$')
+      && data.reason is string && data.reason in ['harassment', 'inappropriate_video', 'hate_speech', 'spam', 'other']
+      && data.details is string && data.details.size() <= 400
+      && data.status is string && data.status == 'submitted'
+      && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 1: /users/{userId} (Strictly Owner-Scoped Profile & Settings)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().totalMatches == 0
+        && incoming().rivalsMet == 0
+        && incoming().totalMinutes == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update Profile & Matchmaking Settings
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'favoriteSportId',
+            'favoriteTeamId',
+            'countryCode',
+            'defaultOpponentMode',
+            'defaultCountryFilter',
+            'startWithVideo',
+            'startWithAudio',
+            'autoSkipOnDisconnect',
+            'bio',
+            'updatedAt'
+          ])
+          ||
+          // Action 2: Increment Match Summary Stats
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'totalMatches',
+              'rivalsMet',
+              'totalMinutes',
+              'updatedAt'
+            ])
+            && incoming().totalMatches >= existing().totalMatches
+            && incoming().rivalsMet >= existing().rivalsMet
+            && incoming().totalMinutes >= existing().totalMinutes
+          )
+        );
+
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // -----------------------------------------------------------------------
+      // Collection 2: /users/{userId}/matches/{matchId}
+      // -----------------------------------------------------------------------
+      match /matches/{matchId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && isValidMatchRecord(incoming())
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // -----------------------------------------------------------------------
+      // Collection 3: /users/{userId}/blocked/{blockedId}
+      // -----------------------------------------------------------------------
+      match /blocked/{blockedId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(blockedId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(blockedId)
+          && isOwner(userId)
+          && isValidBlockedFan(incoming())
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(blockedId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection 4: /reports/{reportId} (Immutable Safety Audit Trail)
+    // -------------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow get: if isSignedIn()
+        && isValidId(reportId)
+        && existing().reporterId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().reporterId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidSafetyReport(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

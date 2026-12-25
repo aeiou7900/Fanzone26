@@ -1,0 +1,343 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated FanZone26 user profile, favorite sports team, matching defaults, and call settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Public fan handle shown during video matches."
+        },
+        "favoriteSportId": {
+          "type": "string",
+          "enum": ["football", "cricket", "basketball", "motorsport", "american_football", "baseball", "kabaddi", "ice_hockey", "tennis", "esports"],
+          "description": "Selected default sport identifier."
+        },
+        "favoriteTeamId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Selected default club or national team identifier."
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{2,3}$",
+          "description": "ISO country code representing the fan's location."
+        },
+        "defaultOpponentMode": {
+          "type": "string",
+          "enum": ["rival", "other", "random"],
+          "description": "Preferred matchmaking mode."
+        },
+        "defaultCountryFilter": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 9,
+          "pattern": "^(WORLDWIDE|[A-Z]{2,3})$",
+          "description": "WORLDWIDE or ISO country code filter for matchmaking."
+        },
+        "startWithVideo": {
+          "type": "boolean",
+          "description": "Whether the camera starts enabled when joining a video call."
+        },
+        "startWithAudio": {
+          "type": "boolean",
+          "description": "Whether the microphone starts unmuted when joining a video call."
+        },
+        "autoSkipOnDisconnect": {
+          "type": "boolean",
+          "description": "Automatically search for the next fan if an opponent disconnects."
+        },
+        "bio": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Short fan bio or rivalry motto."
+        },
+        "totalMatches": {
+          "type": "number",
+          "description": "Total completed 1-to-1 video matches."
+        },
+        "rivalsMet": {
+          "type": "number",
+          "description": "Total rival fans matched."
+        },
+        "totalMinutes": {
+          "type": "number",
+          "description": "Cumulative minutes spent in live calls."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "favoriteSportId",
+        "favoriteTeamId",
+        "countryCode",
+        "defaultOpponentMode",
+        "defaultCountryFilter",
+        "startWithVideo",
+        "startWithAudio",
+        "autoSkipOnDisconnect",
+        "bio",
+        "totalMatches",
+        "rivalsMet",
+        "totalMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable record of a completed or skipped 1-to-1 fan video session.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who owns this match history entry."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Server-assigned video session room ID."
+        },
+        "opponentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name of the matched fan."
+        },
+        "opponentTeamId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Team identifier of the matched fan."
+        },
+        "opponentSportId": {
+          "type": "string",
+          "enum": ["football", "cricket", "basketball", "motorsport", "american_football", "baseball", "kabaddi", "ice_hockey", "tennis", "esports"],
+          "description": "Sport identifier of the matched fan."
+        },
+        "opponentCountry": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 3,
+          "pattern": "^[A-Z]{2,3}$",
+          "description": "ISO country code of the matched fan."
+        },
+        "myTeamId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "User's selected team during this match."
+        },
+        "mySportId": {
+          "type": "string",
+          "enum": ["football", "cricket", "basketball", "motorsport", "american_football", "baseball", "kabaddi", "ice_hockey", "tennis", "esports"],
+          "description": "User's selected sport during this match."
+        },
+        "matchType": {
+          "type": "string",
+          "enum": ["rival", "other", "random"],
+          "description": "Whether this match was a direct rivalry, different team, or random match."
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Length of the call in seconds."
+        },
+        "messagesCount": {
+          "type": "number",
+          "description": "Number of in-call text messages exchanged."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["completed", "skipped", "reported"],
+          "description": "How the session ended."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the match record was saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "roomId",
+        "opponentName",
+        "opponentTeamId",
+        "opponentSportId",
+        "opponentCountry",
+        "myTeamId",
+        "mySportId",
+        "matchType",
+        "durationSeconds",
+        "messagesCount",
+        "outcome",
+        "createdAt"
+      ]
+    },
+    "BlockedFan": {
+      "title": "BlockedFan",
+      "description": "A fan peer blocked by the user so matchmaking never pairs them again.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who created this block entry."
+        },
+        "blockedTargetId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "User UID of the blocked fan."
+        },
+        "blockedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name of the blocked fan at time of block."
+        },
+        "blockedTeamId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-z0-9_\\-]+$",
+          "description": "Team ID of the blocked fan."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Short reason why the fan was blocked."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the block was created."
+        }
+      },
+      "required": [
+        "ownerId",
+        "blockedTargetId",
+        "blockedName",
+        "blockedTeamId",
+        "reason",
+        "createdAt"
+      ]
+    },
+    "SafetyReport": {
+      "title": "SafetyReport",
+      "description": "Immutable user safety incident report submitted during or after a video call.",
+      "type": "object",
+      "properties": {
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the authenticated user submitting the report."
+        },
+        "reportedTargetId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "User UID of the reported fan."
+        },
+        "reportedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Display name of the reported fan."
+        },
+        "roomId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Room ID where the incident occurred."
+        },
+        "reason": {
+          "type": "string",
+          "enum": ["harassment", "inappropriate_video", "hate_speech", "spam", "other"],
+          "description": "Safety category of the report."
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Optional free-text context provided by the reporter."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["submitted"],
+          "description": "Initial report status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was submitted."
+        }
+      },
+      "required": [
+        "reporterId",
+        "reportedTargetId",
+        "reportedName",
+        "roomId",
+        "reason",
+        "details",
+        "status",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private owner-scoped user profile and preferences."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Owner-scoped 1-to-1 video match history records."
+    },
+    "/users/{userId}/blocked/{blockedId}": {
+      "schema": { "$ref": "#/entities/BlockedFan" },
+      "description": "Owner-scoped list of blocked fan accounts/peers."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/SafetyReport" },
+      "description": "Immutable safety reports submitted by verified users."
+    }
+  }
+}

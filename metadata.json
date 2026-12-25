@@ -1,0 +1,6 @@
+{
+  "name": "FanZone26",
+  "description": "Connect with your rival and share your passion through real-time 1-to-1 sports fan video matching, live text chat, and rivalry matchmaking.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
